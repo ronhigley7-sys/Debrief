@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Debrief Log</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Serif:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<style>
+  :root{
+    --bg:#EDEFEC;
+    --card:#FFFFFF;
+    --ink:#1A2421;
+    --ink-soft:#52605A;
+    --line:#D8DAD3;
+    --teal:#1E4B45;
+    --teal-dim:#EAF0EE;
+    --amber:#C68A2E;
+    --amber-dim:#FBF1DF;
+    --brick:#8B3A3A;
+    --brick-dim:#F6E9E8;
+    --radius:10px;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--ink);
+    font-family:'IBM Plex Sans',sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3{
+    font-family:'IBM Plex Serif',serif;
+    font-weight:600;
+    margin:0;
+  }
+  .wrap{
+    max-width:720px;
+    margin:0 auto;
+    padding:28px 18px 80px;
+  }
+  header{
+    margin-bottom:22px;
+  }
+  header h1{
+    font-size:26px;
+    letter-spacing:-0.01em;
+  }
+  header p{
+    margin:6px 0 0;
+    color:var(--ink-soft);
+    font-size:14.5px;
+    max-width:44ch;
+  }
+
+  .stats{
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:10px;
+    margin-bottom:24px;
+  }
+  .stat{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:14px 12px;
+  }
+  .stat .num{
+    font-family:'IBM Plex Serif',serif;
+    font-size:24px;
+    font-weight:600;
+    color:var(--teal);
+  }
+  .stat .lbl{
+    font-size:12px;
+    color:var(--ink-soft);
+    margin-top:2px;
+  }
+  .stat.alert .num{ color:var(--brick); }
+
+  section.panel{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:18px;
+    margin-bottom:16px;
+  }
+  .panel h2{
+    font-size:17px;
+    margin-bottom:12px;
+  }
+
+  .type-grid{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:8px;
+    margin-bottom:16px;
+  }
+  @media (min-width:480px){
+    .type-grid{ grid-template-columns:1fr 1fr 1fr; }
+  }
+  .type-btn{
+    text-align:left;
+    padding:10px 11px;
+    border-radius:8px;
+    border:1px solid var(--line);
+    background:#fff;
+    cursor:pointer;
+    font-family:inherit;
+    font-size:13px;
+    color:var(--ink);
+    line-height:1.3;
+  }
+  .type-btn strong{
+    display:block;
+    font-size:13.5px;
+    margin-bottom:1px;
+  }
+  .type-btn.active{
+    border-color:var(--teal);
+    background:var(--teal-dim);
+  }
+  .type-btn .tag{
+    display:inline-block;
+    margin-top:5px;
+    font-size:10.5px;
+    color:var(--brick);
+    font-weight:600;
+  }
+
+  .prompts{
+    background:var(--amber-dim);
+    border:1px solid #E8CE9B;
+    border-radius:8px;
+    padding:12px 14px;
+    margin-bottom:16px;
+  }
+  .prompts h3{
+    font-size:12.5px;
+    text-transform:none;
+    color:#8A611F;
+    margin-bottom:8px;
+    font-family:'IBM Plex Sans',sans-serif;
+    font-weight:600;
+  }
+  .prompts ul{
+    margin:0;
+    padding-left:18px;
+  }
+  .prompts li{
+    font-size:13.5px;
+    line-height:1.5;
+    margin-bottom:5px;
+  }
+  .prompts li:last-child{ margin-bottom:0; }
+
+  label{
+    display:block;
+    font-size:12.5px;
+    color:var(--ink-soft);
+    margin:12px 0 5px;
+  }
+  label:first-of-type{ margin-top:0; }
+  input[type=date], input[type=text], textarea{
+    width:100%;
+    border:1px solid var(--line);
+    border-radius:7px;
+    padding:9px 10px;
+    font-family:inherit;
+    font-size:14px;
+    color:var(--ink);
+    background:#fff;
+  }
+  textarea{ min-height:64px; resize:vertical; }
+  input:focus, textarea:focus, button:focus-visible, .type-btn:focus-visible{
+    outline:2px solid var(--teal);
+    outline-offset:1px;
+  }
+
+  .save-btn{
+    margin-top:16px;
+    width:100%;
+    padding:11px;
+    border:none;
+    border-radius:8px;
+    background:var(--teal);
+    color:#fff;
+    font-family:inherit;
+    font-size:14.5px;
+    font-weight:600;
+    cursor:pointer;
+  }
+  .save-btn:disabled{ opacity:0.5; cursor:not-allowed; }
+  .save-btn:not(:disabled):hover{ background:#173C37; }
+
+  .entries h2{
+    font-size:15px;
+    color:var(--ink-soft);
+    margin:26px 0 10px;
+    font-family:'IBM Plex Sans',sans-serif;
+    font-weight:600;
+  }
+  .entry{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:14px 16px;
+    margin-bottom:10px;
+  }
+  .entry-head{
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-start;
+    cursor:pointer;
+    gap:10px;
+  }
+  .entry-head .left strong{ font-size:14.5px; }
+  .entry-head .date{
+    font-size:12px;
+    color:var(--ink-soft);
+    margin-top:2px;
+  }
+  .entry-head .staff{
+    font-size:12.5px;
+    color:var(--ink-soft);
+    margin-top:2px;
+  }
+  .pill{
+    font-size:11px;
+    padding:3px 8px;
+    border-radius:20px;
+    white-space:nowrap;
+    font-weight:600;
+  }
+  .pill.open{ background:var(--brick-dim); color:var(--brick); }
+  .pill.done{ background:var(--teal-dim); color:var(--teal); }
+
+  .entry-body{
+    margin-top:14px;
+    padding-top:14px;
+    border-top:1px solid var(--line);
+    display:none;
+  }
+  .entry.expanded .entry-body{ display:block; }
+  .entry.expanded .chevron{ transform:rotate(180deg); }
+  .chevron{
+    color:var(--ink-soft);
+    transition:transform .15s;
+    flex-shrink:0;
+    margin-top:3px;
+  }
+
+  .checklist{
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+    margin-bottom:14px;
+  }
+  .check-item{
+    display:flex;
+    align-items:center;
+    gap:9px;
+    font-size:13.5px;
+    cursor:pointer;
+  }
+  .check-item input{
+    width:16px; height:16px;
+    accent-color:var(--teal);
+    cursor:pointer;
+  }
+  .check-item.done span{ color:var(--ink-soft); text-decoration:line-through; }
+
+  .notes-view{
+    font-size:13.5px;
+    color:var(--ink-soft);
+    white-space:pre-wrap;
+    margin-bottom:12px;
+    line-height:1.5;
+  }
+
+  .entry-actions{
+    display:flex;
+    gap:8px;
+  }
+  .entry-actions button{
+    font-family:inherit;
+    font-size:12.5px;
+    padding:6px 11px;
+    border-radius:6px;
+    border:1px solid var(--line);
+    background:#fff;
+    cursor:pointer;
+    color:var(--ink-soft);
+  }
+  .entry-actions button.danger{ color:var(--brick); border-color:#E4C6C4; }
+
+  .empty{
+    text-align:center;
+    padding:30px 10px;
+    color:var(--ink-soft);
+    font-size:13.5px;
+  }
+
+  .toast{
+    position:fixed;
+    bottom:18px;
+    left:50%;
+    transform:translateX(-50%) translateY(20px);
+    background:var(--ink);
+    color:#fff;
+    padding:9px 16px;
+    border-radius:20px;
+    font-size:13px;
+    opacity:0;
+    transition:opacity .2s, transform .2s;
+    pointer-events:none;
+  }
+  .toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Debrief Log</h1>
+    <p>Track debriefs after patient deaths, staff loss, IRT/BERT activations, and tough shifts — with the right discussion prompts on hand and follow-up that doesn't fall through.</p>
+  </header>
+
+  <div class="stats" id="stats"></div>
+
+  <section class="panel">
+    <h2>Log a debrief</h2>
+    <div class="type-grid" id="typeGrid"></div>
+    <div class="prompts" id="promptsBox" style="display:none;">
+      <h3 id="promptsTitle">Discussion prompts</h3>
+      <ul id="promptsList"></ul>
+    </div>
+
+    <label for="dateInput">Date</label>
+    <input type="date" id="dateInput">
+
+    <label for="staffInput">Staff involved (optional)</label>
+    <input type="text" id="staffInput" placeholder="e.g. J. Alvarez, M. Chen, CA — T. Brooks">
+
+    <label for="notesInput">Notes (optional)</label>
+    <textarea id="notesInput" placeholder="Brief summary — kept short is fine"></textarea>
+
+    <button class="save-btn" id="saveBtn" disabled>Select an event type to log</button>
+  </section>
+
+  <div class="entries">
+    <h2 id="entriesHeading">Logged debriefs</h2>
+    <div id="entriesList"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const TYPES = [
+  { id:'patient-expected', label:'Patient death — expected', tag:null,
+    prompts:[
+      'What went well in this patient\'s care?',
+      'What was hard, or what would we do differently?',
+      'Acknowledge the primary nurse/CA by name — they built the relationship.',
+      'Does anyone need a moment before returning to other patients?'
+    ]},
+  { id:'patient-sudden', label:'Patient death — sudden / traumatic', tag:'Consider CISM',
+    prompts:[
+      'Walk the sequence of events, facts only, no interpretation yet.',
+      'What went well? What was hard?',
+      'Was the patient pediatric or young — extra check-in needed?',
+      'Offer to send staff home early if safe staffing allows.',
+      'Loop in chaplaincy same day if family was present.'
+    ]},
+  { id:'staff-family', label:'Staff member\'s family death', tag:'1:1, not group',
+    prompts:[
+      'Approach privately, one-on-one — not a group debrief.',
+      'Name the loss plainly: "I heard about your [family member]. I\'m sorry."',
+      'Ask what they need practically: time off, coverage, EAP, meal train.',
+      'Follow their lead on how much they want to talk on shift.',
+      'Loop in HR for bereavement leave logistics.'
+    ]},
+  { id:'staff-death', label:'Death of a staff member', tag:'Formal CISM',
+    prompts:[
+      'Coordinate one accurate message with HR — avoid staff learning secondhand.',
+      'Request formal CISM defusing (same day) and debriefing (24–72 hrs).',
+      'Expect this to resurface across shifts as different staff learn — repeat support is normal.',
+      'Consider a simple, visible way for the unit to acknowledge the loss, if the team wants it.'
+    ]},
+  { id:'irt', label:'IRT activation', tag:null,
+    prompts:[
+      'Debrief everyone who responded, same shift.',
+      'What went well in team coordination and clinical sequence?',
+      'What was hard, or what would we do differently?',
+      'If outcome was poor, flag for CISM regardless of whether anyone asks.'
+    ]},
+  { id:'bert', label:'BERT activation', tag:'Check for injury',
+    prompts:[
+      'Ask explicitly: "Was anyone hurt — even something minor?"',
+      'Prioritize debrief with anyone who had physical contact with the patient.',
+      'If anyone was struck, grabbed, or injured — route to occ. health / CISM, not just a hot debrief.',
+      'De-escalation technique review can be a separate, clinical conversation.'
+    ]},
+  { id:'tough-shift', label:'Tough shift (no single event)', tag:null,
+    prompts:[
+      'What went well? What was hard? Does anyone need something right now?',
+      'Watch for cumulative load — several tough shifts in a row is its own signal.',
+      'A next-shift huddle works fine if end-of-shift isn\'t possible.'
+    ]}
+];
+const CHECKLIST_ITEMS = [
+  { key:'hotDebrief', label:'Hot debrief completed, immediate needs addressed' },
+  { key:'cismReferral', label:'CISM referral made (if criteria met)' },
+  { key:'checkin48', label:'One-on-one check-in within 48 hrs' },
+  { key:'checkin1wk', label:'Informal check-in at next scheduled shift' },
+  { key:'documented', label:'Documented per facility policy' }
+];
+
+const SUPABASE_URL = 'https://xnsdvdfceflmagfhpycw.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_X3VPp9di5Ve-fw_uJJTUyQ_Ztzi6mds';
+const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const TABLE = 'debrief_entries';
+
+let entries = [];
+let selectedType = null;
+let expandedId = null;
+
+const $ = (id) => document.getElementById(id);
+const typeById = (id) => TYPES.find(t => t.id === id);
+
+function toast(msg){
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 1800);
+}
+
+// Maps a Supabase row to the shape the UI works with.
+function fromRow(row){
+  return {
+    id: row.id,
+    type: row.type,
+    date: row.entry_date,
+    staff: row.staff || '',
+    notes: row.notes || '',
+    checklist: row.checklist || {},
+    createdAt: new Date(row.created_at).getTime()
+  };
+}
+
+async function loadEntries(){
+  try{
+    const { data, error } = await db.from(TABLE).select('*').order('entry_date', { ascending:false }).order('created_at', { ascending:false });
+    if(error) throw error;
+    entries = (data || []).map(fromRow);
+  }catch(e){
+    console.error('Failed to load entries', e);
+    toast('Could not load entries — check connection');
+  }
+  renderStats();
+  renderEntries();
+}
+
+async function insertEntry(entry){
+  try{
+    const { data, error } = await db.from(TABLE).insert({
+      type: entry.type,
+      entry_date: entry.date,
+      staff: entry.staff,
+      notes: entry.notes,
+      checklist: entry.checklist
+    }).select().single();
+    if(error) throw error;
+    return fromRow(data);
+  }catch(e){
+    console.error(e);
+    toast('Could not save — try again');
+    return null;
+  }
+}
+
+async function updateChecklist(id, checklist){
+  try{
+    const { error } = await db.from(TABLE).update({ checklist }).eq('id', id);
+    if(error) throw error;
+    return true;
+  }catch(e){
+    console.error(e);
+    toast('Could not save — try again');
+    return false;
+  }
+}
+
+async function deleteEntry(id){
+  try{
+    const { error } = await db.from(TABLE).delete().eq('id', id);
+    if(error) throw error;
+  }catch(e){
+    console.error(e);
+    toast('Could not delete — try again');
+    return;
+  }
+  entries = entries.filter(e => e.id !== id);
+  renderStats();
+  renderEntries();
+}
+
+function renderTypeGrid(){
+  const grid = $('typeGrid');
+  grid.innerHTML = '';
+  TYPES.forEach(t => {
+    const btn = document.createElement('button');
+    btn.className = 'type-btn' + (selectedType === t.id ? ' active' : '');
+    btn.innerHTML = `<strong>${t.label}</strong>` + (t.tag ? `<span class="tag">${t.tag}</span>` : '');
+    btn.onclick = () => { selectedType = t.id; renderTypeGrid(); renderPrompts(); updateSaveBtn(); };
+    grid.appendChild(btn);
+  });
+}
+
+function renderPrompts(){
+  const box = $('promptsBox');
+  if(!selectedType){ box.style.display = 'none'; return; }
+  const t = typeById(selectedType);
+  $('promptsTitle').textContent = 'Discussion prompts — ' + t.label;
+  $('promptsList').innerHTML = t.prompts.map(p => `<li>${p}</li>`).join('');
+  box.style.display = 'block';
+}
+
+function updateSaveBtn(){
+  const btn = $('saveBtn');
+  if(selectedType){
+    btn.disabled = false;
+    btn.textContent = 'Save debrief entry';
+  } else {
+    btn.disabled = true;
+    btn.textContent = 'Select an event type to log';
+  }
+}
+
+function renderStats(){
+  const now = new Date();
+  const monthStr = now.toISOString().slice(0,7);
+  const total = entries.length;
+  const openFollowUp = entries.filter(e => CHECKLIST_ITEMS.some(c => !e.checklist[c.key])).length;
+  const thisMonth = entries.filter(e => e.date.slice(0,7) === monthStr).length;
+
+  $('stats').innerHTML = `
+    <div class="stat"><div class="num">${total}</div><div class="lbl">Total logged</div></div>
+    <div class="stat ${openFollowUp ? 'alert' : ''}"><div class="num">${openFollowUp}</div><div class="lbl">Follow-up open</div></div>
+    <div class="stat"><div class="num">${thisMonth}</div><div class="lbl">This month</div></div>
+  `;
+}
+
+function fmtDate(d){
+  const parts = d.split('-');
+  const dt = new Date(Number(parts[0]), Number(parts[1])-1, Number(parts[2]));
+  return dt.toLocaleDateString(undefined, { month:'short', day:'numeric', year:'numeric' });
+}
+
+function renderEntries(){
+  const list = $('entriesList');
+  $('entriesHeading').textContent = `Logged debriefs (${entries.length})`;
+  if(entries.length === 0){
+    list.innerHTML = `<div class="empty">Nothing logged yet — entries you save will appear here.</div>`;
+    return;
+  }
+  list.innerHTML = '';
+  entries.forEach(entry => {
+    const t = typeById(entry.type);
+    const openCount = CHECKLIST_ITEMS.filter(c => !entry.checklist[c.key]).length;
+    const el = document.createElement('div');
+    el.className = 'entry' + (expandedId === entry.id ? ' expanded' : '');
+
+    const head = document.createElement('div');
+    head.className = 'entry-head';
+    head.innerHTML = `
+      <div class="left">
+        <strong>${t ? t.label : entry.type}</strong>
+        <div class="date">${fmtDate(entry.date)}</div>
+        ${entry.staff ? `<div class="staff">${entry.staff}</div>` : ''}
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <span class="pill ${openCount === 0 ? 'done' : 'open'}">${openCount === 0 ? 'Complete' : openCount + ' open'}</span>
+        <svg class="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+      </div>
+    `;
+    head.onclick = () => { expandedId = (expandedId === entry.id) ? null : entry.id; renderEntries(); };
+
+    const body = document.createElement('div');
+    body.className = 'entry-body';
+
+    if(entry.notes){
+      const notesDiv = document.createElement('div');
+      notesDiv.className = 'notes-view';
+      notesDiv.textContent = entry.notes;
+      body.appendChild(notesDiv);
+    }
+
+    const checklistDiv = document.createElement('div');
+    checklistDiv.className = 'checklist';
+    CHECKLIST_ITEMS.forEach(c => {
+      const item = document.createElement('label');
+      item.className = 'check-item' + (entry.checklist[c.key] ? ' done' : '');
+      const cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.checked = !!entry.checklist[c.key];
+      cb.onclick = async (ev) => {
+        ev.stopPropagation();
+        const prev = entry.checklist[c.key];
+        entry.checklist[c.key] = cb.checked;
+        const ok = await updateChecklist(entry.id, entry.checklist);
+        if(!ok) entry.checklist[c.key] = prev;
+        renderStats();
+        renderEntries();
+      };
+      const span = document.createElement('span');
+      span.textContent = c.label;
+      item.appendChild(cb);
+      item.appendChild(span);
+      item.onclick = (ev) => ev.stopPropagation();
+      checklistDiv.appendChild(item);
+    });
+    body.appendChild(checklistDiv);
+
+    if(t){
+      const promptRecap = document.createElement('div');
+      promptRecap.className = 'prompts';
+      promptRecap.style.marginBottom = '12px';
+      promptRecap.innerHTML = `<h3>Prompts for this type</h3><ul>${t.prompts.map(p=>`<li>${p}</li>`).join('')}</ul>`;
+      body.appendChild(promptRecap);
+    }
+
+    const actions = document.createElement('div');
+    actions.className = 'entry-actions';
+    const delBtn = document.createElement('button');
+    delBtn.className = 'danger';
+    delBtn.textContent = 'Delete entry';
+    delBtn.onclick = (ev) => { ev.stopPropagation(); deleteEntry(entry.id); };
+    actions.appendChild(delBtn);
+    body.appendChild(actions);
+
+    el.appendChild(head);
+    el.appendChild(body);
+    list.appendChild(el);
+  });
+}
+
+$('saveBtn').addEventListener('click', async () => {
+  if(!selectedType) return;
+  $('saveBtn').disabled = true;
+  const draft = {
+    type: selectedType,
+    date: $('dateInput').value || new Date().toISOString().slice(0,10),
+    staff: $('staffInput').value.trim(),
+    notes: $('notesInput').value.trim(),
+    checklist: Object.fromEntries(CHECKLIST_ITEMS.map(c => [c.key, false]))
+  };
+  const saved = await insertEntry(draft);
+  if(saved){
+    entries.unshift(saved);
+    entries.sort((a,b)=> b.date.localeCompare(a.date) || b.createdAt - a.createdAt);
+    selectedType = null;
+    $('staffInput').value = '';
+    $('notesInput').value = '';
+    $('dateInput').value = new Date().toISOString().slice(0,10);
+    renderTypeGrid();
+    renderPrompts();
+    updateSaveBtn();
+    renderStats();
+    renderEntries();
+    toast('Debrief logged');
+  } else {
+    $('saveBtn').disabled = false;
+  }
+});
+
+$('dateInput').value = new Date().toISOString().slice(0,10);
+renderTypeGrid();
+renderPrompts();
+updateSaveBtn();
+loadEntries();
+</script>
+</body>
+</html>
